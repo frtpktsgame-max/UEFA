@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Champions League 2026 | Canlı Puan Durumu</title>
+    <style>
+        /* UEFA ŞAMPİYONLAR LİGİ PREMİUM TEMA */
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;800&display=swap');
+
+        :root {
+            --ucl-deep-blue: #000b1a;
+            --ucl-navy: #001e4d;
+            --ucl-glow: #00ffcc;
+            --ucl-white: #ffffff;
+            --rank-direct: #00ffcc;  /* 1-8 Yeşil */
+            --rank-playoff: #ffd700; /* 9-24 Sarı */
+            --rank-out: #ff4d4d;    /* 25-36 Kırmızı */
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: radial-gradient(circle at top, #001e4d 0%, #000b1a 100%);
+            background-attachment: fixed;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 20px;
+            padding-bottom: 250px; /* Panel için boşluk */
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; }
+        
+        h1 {
+            text-align: center; font-size: 2.5rem; letter-spacing: 5px; text-transform: uppercase;
+            background: linear-gradient(to bottom, #fff, #a0a0a0);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 40px;
+        }
+
+        /* TABLO VE GEÇMİŞ KONTEYNERI */
+        .ucl-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.7);
+            margin-bottom: 40px;
+        }
+
+        table { width: 100%; border-collapse: collapse; text-align: center; }
+        th { background: rgba(0, 30, 77, 0.8); padding: 18px; color: var(--ucl-glow); font-size: 0.7rem; letter-spacing: 2px; }
+        td { padding: 14px; border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 0.9rem; }
+
+        /* SIRALAMA RENKLERİ */
+        .team-name { text-align: left; font-weight: 700; color: #fff; padding-left: 15px; }
+        .rank-1-8 { border-left: 5px solid var(--rank-direct); }
+        .rank-9-24 { border-left: 5px solid var(--rank-playoff); }
+        .rank-25-36 { border-left: 5px solid var(--rank-out); }
+
+        /* MAÇ GEÇMİŞİ STİLLERİ */
+        .history-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px 20px; border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .score-pill {
+            background: var(--ucl-navy); color: var(--ucl-glow);
+            padding: 4px 12px; border-radius: 6px; font-weight: 800; min-width: 45px; text-align: center;
+        }
+
+        /* ALT SABİT PANEL */
+        .admin-panel {
+            position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%);
+            width: 95%; max-width: 1000px; background: rgba(0, 11, 26, 0.98);
+            padding: 15px; border-radius: 20px; border: 1px solid var(--ucl-glow);
+            display: flex; justify-content: center; align-items: center; gap: 10px; z-index: 9999;
+        }
+
+        select, input { background: #1a1a1a; border: 1px solid #333; color: #fff; padding: 10px; border-radius: 8px; }
+        button { background: linear-gradient(135deg, #0044cc, #001e4d); color: white; border: 1px solid var(--ucl-glow); padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 700; }
+        
+        .news-ticker { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--ucl-navy); color: var(--ucl-glow); padding: 12px 0; font-weight: 700; overflow: hidden; }
+        .ticker-wrap { display: inline-block; white-space: nowrap; animation: marquee 40s linear infinite; }
+        @keyframes marquee { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏆 Champions League 2026</h1>
+
+    <!-- PUAN DURUMU -->
+    <div class="ucl-card">
+        <table>
+            <thead>
+                <tr>
+                    <th style="text-align: left; padding-left: 20px;">Sıra & Takım</th>
+                    <th>O</th><th>G</th><th>B</th><th>M</th><th>Puan</th>
+                </tr>
+            </thead>
+            <tbody id="leagueBody"></tbody>
+        </table>
+    </div>
+
+    <!-- MAÇ GEÇMİŞİ -->
+    <div class="ucl-card">
+        <div style="padding: 15px; background: rgba(0, 255, 204, 0.1); color: var(--ucl-glow); font-weight: bold; border-bottom: 1px solid rgba(0, 255, 204, 0.2);">🏟️ SON KARŞILAŞMALAR</div>
+        <div id="matchHistory" style="max-height: 250px; overflow-y: auto;"></div>
+    </div>
+</div>
+
+<!-- SKOR GİRİŞİ (SABİT) -->
+<div class="admin-panel">
+    <select id="hTeam"></select>
+    <input type="number" id="hScore" placeholder="0" style="width: 40px;">
+    <span>-</span>
+    <input type="number" id="aScore" placeholder="0" style="width: 40px;">
+    <select id="aTeam"></select>
+    <input type="text" id="scorers" placeholder="Golcüler..." style="width: 150px;">
+    <button onclick="saveMatch()">KAYDET</button>
+    <button onclick="resetSystem()" style="background: #333; font-size: 8px; border:none;">SIFIRLA</button>
+</div>
+
+<footer class="news-ticker">
+    <div class="ticker-wrap" id="ticker">Yükleniyor... • </div>
+</footer>
+
+<script>
+    const teamsList = [
+        "Real Madrid", "Manchester City", "Bayern Münih", "PSG", "Liverpool", "Inter Milan", 
+        "Borussia Dortmund", "RB Leipzig", "Barcelona", "Bayer Leverkusen", "Atletico Madrid", 
+        "Atalanta", "Juventus", "Benfica", "Arsenal", "Club Brugge", "Shakhtar Donetsk", 
+        "AC Milan", "Feyenoord", "Sporting CP", "PSV Eindhoven", "Dinamo Zagreb", 
+        "RB Salzburg", "Lille", "Crvena Zvezda", "Girona", "Bologna", "Brest", 
+        "Aston Villa", "Stuttgart", "Sturm Graz", "Monaco", "Sparta Prag", 
+        "Slovan Bratislava", "Young Boys", "Galatasaray"
+    ].sort();
+
+    function init() {
+        if (!localStorage.getItem('ucl_v26_final')) {
+            const startData = {
+                stats: teamsList.map(name => ({ name, o: 0, g: 0, b: 0, m: 0, p: 0 })),
+                history: [],
+                news: "UEFA Champions League 2026 Sezonu Başladı! • "
+            };
+            localStorage.setItem('ucl_v26_final', JSON.stringify(startData));
+        }
+        
+        const hS = document.getElementById('hTeam');
+        const aS = document.getElementById('aTeam');
+        hS.innerHTML = ""; aS.innerHTML = "";
+        teamsList.forEach(t => {
+            hS.innerHTML += `<option value="${t}">${t}</option>`;
+            aS.innerHTML += `<option value="${t}">${t}</option>`;
+        });
+        renderTable();
+    }
+
+    function renderTable() {
+        const data = JSON.parse(localStorage.getItem('ucl_v26_final'));
+        const body = document.getElementById('leagueBody');
+        const historyBody = document.getElementById('matchHistory');
+        
+        // Sıralama Mantığı
+        data.stats.sort((a, b) => b.p - a.p || (b.g - b.m) - (a.g - a.m));
+
+        body.innerHTML = "";
+        data.stats.forEach((t, index) => {
+            const rank = index + 1;
+            let rankClass = rank <= 8 ? "rank-1-8" : (rank <= 24 ? "rank-9-24" : "rank-25-36");
+            
+            body.innerHTML += `
+                <tr>
+                    <td class="team-name ${rankClass}">${rank}. ${t.name}</td>
+                    <td>${t.o}</td><td>${t.g}</td><td>${t.b}</td><td>${t.m}</td>
+                    <td style="color:var(--ucl-glow); font-weight:800;">${t.p}</td>
+                </tr>`;
+        });
+
+        // Maç Geçmişi
+        historyBody.innerHTML = data.history.length ? "" : "<div style='padding:20px; text-align:center;'>Maç bekleniyor...</div>";
+        [...data.history].reverse().forEach(m => {
+            historyBody.innerHTML += `
+                <div class="history-item">
+                    <span style="flex:1; text-align:right;">${m.h}</span>
+                    <span class="score-pill">${m.s1} - ${m.s2}</span>
+                    <span style="flex:1; text-align:left;">${m.a}</span>
+                    <span style="font-size:0.7rem; color:#666; margin-left:10px;">${m.sc}</span>
+                </div>`;
+        });
+
+        document.getElementById('ticker').innerText = data.news;
+    }
+
+    function saveMatch() {
+        const h = document.getElementById('hTeam').value;
+        const a = document.getElementById('aTeam').value;
+        const s1 = parseInt(document.getElementById('hScore').value) || 0;
+        const s2 = parseInt(document.getElementById('aScore').value) || 0;
+        const sc = document.getElementById('scorers').value;
+
+        if (h === a) return alert("Aynı takımları seçemezsin!");
+
+        let data = JSON.parse(localStorage.getItem('ucl_v26_final'));
+        data.history.push({ h, a, s1, s2, sc });
+
+        data.stats.forEach(t => {
+            if (t.name === h) {
+                t.o++;
+                if (s1 > s2) { t.g++; t.p += 3; } else if (s1 === s2) { t.b++; t.p += 1; } else { t.m++; }
+            }
+            if (t.name === a) {
+                t.o++;
+                if (s2 > s1) { t.g++; t.p += 3; } else if (s2 === s1) { t.b++; t.p += 1; } else { t.m++; }
+            }
+        });
+
+        data.news = `SON SKOR: ${h} ${s1}-${s2} ${a} • ` + data.news;
+        localStorage.setItem('ucl_v26_final', JSON.stringify(data));
+        renderTable();
+    }
+
+    function resetSystem() {
+        if (confirm("Sıfırlansın mı?")) { localStorage.removeItem('ucl_v26_final'); init(); }
+    }
+    init();
+</script>
+</body>
+</html>
